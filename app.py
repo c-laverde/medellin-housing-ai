@@ -52,6 +52,7 @@ def texto_sobre(color_hex: str) -> str:
     return '#1A1206' if luminancia > 0.4 else '#FFFFFF'
 
 
+TEMA_CARGADO = bool(st.get_option('theme.primaryColor'))
 PRIMARIO = tema('primaryColor', '#0E7C66')
 FONDO_2 = tema('secondaryBackgroundColor', '#E4EEE8')
 TEXTO = tema('textColor', '#1D2B27')
@@ -94,6 +95,8 @@ with st.sidebar:
             '3. Pulsa **Predecir precio**.\n\n'
             'Modelo: imputación + StandardScaler + OneHotEncoder + LinearRegression. '
             'No se entrena ni se necesita el CSV en esta aplicación.')
+    if not TEMA_CARGADO:
+        st.caption('ℹ️ No se encontró .streamlit/config.toml: se usan los colores por defecto de Streamlit.')
 
 # ------------------------------------------------------------------- modelo
 st.markdown('<div class="hero"><h1>Estima el precio de una vivienda en Medellín</h1>'
@@ -182,9 +185,14 @@ if enviar:
                    'la regresión lineal no garantiza precios positivos.')
         st.stop()
     st.session_state['resultado'] = {'precio': precio, 'area': area, 'entrada': entrada,
+                                     'paso1': (tipo, sector, estado, estrato),
                                      'resumen': f'{tipo} · {sector} · estrato {estrato} · {area:.0f} m²'}
 
 resultado = st.session_state.get('resultado')
+if resultado and resultado['paso1'] != (tipo, sector, estado, estrato):
+    st.warning('Cambiaste el tipo, sector, estado o estrato después de la última predicción. '
+               'Pulsa **Predecir precio** para actualizar la estimación.', icon='🔄')
+    resultado = None
 if resultado:
     st.markdown(f"""
     <div class="resultado">
